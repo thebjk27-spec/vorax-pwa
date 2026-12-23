@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Générateur d'icônes VORAX</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      background: #050914;
+      color: #e8faff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    canvas {
+      width: 220px;
+      height: 220px;
+      border-radius: 28px;
+      box-shadow: 0 0 35px #00bfff55;
+    }
+
+    button {
+      padding: 14px 22px;
+      border: 1px solid #00cfff;
+      border-radius: 10px;
+      background: #071d31;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    p {
+      max-width: 360px;
+      color: #9cc8d8;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>VORAX</h1>
+  <canvas id="icon" width="512" height="512"></canvas>
+
+  <p>Génère les deux icônes nécessaires à l'installation de VORAX sur Android.</p>
+
+  <button onclick="downloadIcon(192)">Télécharger icon-192.png</button>
+  <button onclick="downloadIcon(512)">Télécharger icon-512.png</button>
+
+  <script>
+    const canvas = document.getElementById("icon");
+    const ctx = canvas.getContext("2d");
+
+    function drawIcon() {
+      const size = 512;
+
+      ctx.clearRect(0, 0, size, size);
+
+      const background = ctx.createLinearGradient(0, 0, size, size);
+      background.addColorStop(0, "#071426");
+      background.addColorStop(1, "#020711");
+
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, size, size);
+
+      const glow = ctx.createRadialGradient(256, 256, 20, 256, 256, 230);
+      glow.addColorStop(0, "#00cfff55");
+      glow.addColorStop(1, "#00cfff00");
+
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
+
+      // Anneaux lumineux.
+      [150, 175, 200].forEach((radius, index) => {
+        ctx.beginPath();
+        ctx.arc(256, 240, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(0, 210, 255, ${0.65 - index * 0.15})`;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      });
+
+      // Symbole central.
+      ctx.beginPath();
+      ctx.arc(256, 240, 95, 0, Math.PI * 2);
+      ctx.fillStyle = "#071d31";
+      ctx.fill();
+      ctx.strokeStyle = "#00d9ff";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      ctx.fillStyle = "#a9f4ff";
+      ctx.font = "bold 116px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("V", 256, 242);
+
+      // Nom.
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 55px Arial";
+      ctx.fillText("VORAX", 256, 430);
+    }
+
+    function downloadIcon(size) {
+      const output = document.createElement("canvas");
+      output.width = size;
+      output.height = size;
+
+      const outputCtx = output.getContext("2d");
+      outputCtx.drawImage(canvas, 0, 0, size, size);
+
+      const link = document.createElement("a");
+      link.download = `icon-${size}.png`;
+      link.href = output.toDataURL("image/png");
+      link.click();
+    }
+
+    drawIcon();
+  </script>
+
+</body>
+</html>
