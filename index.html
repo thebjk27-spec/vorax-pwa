@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#02050a">
+  <meta name="description" content="VORAX, assistant intelligent vocal et conversationnel en français.">
+  <title>VORAX — Assistant IA</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-symbol">V</div>
+        <div>
+          <div class="brand-name">VORAX</div>
+          <div class="brand-subtitle">INTELLIGENCE SYSTEM</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="status-badge" id="statusBadge">
+          <span class="status-dot"></span>
+          <span id="statusText">VEILLE</span>
+        </span>
+        <button id="installBtn" class="icon-btn hidden" type="button">Installer</button>
+        <button id="clearBtn" class="icon-btn" type="button" title="Effacer l'historique">Effacer</button>
+        <button id="settingsBtn" class="icon-btn" type="button" title="Paramètres">⚙</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="brain-section">
+        <div class="brain-container idle" id="brainContainer">
+          <div class="brain-orbit orbit-one"></div>
+          <div class="brain-orbit orbit-two"></div>
+          <div class="brain-orbit orbit-three"></div>
+
+          <div class="brain-core">
+            <div class="brain-glow"></div>
+            <svg viewBox="0 0 200 200" class="brain-svg" aria-label="Cerveau lumineux VORAX">
+              <defs>
+                <linearGradient id="brainGradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#00f0ff"/>
+                  <stop offset="100%" stop-color="#0066ff"/>
+                </linearGradient>
+              </defs>
+              <path d="M96 35 C75 20 51 35 54 57 C34 61 32 88 47 99 C32 118 48 141 66 139 C72 160 91 166 98 151 Z"
+                fill="none" stroke="url(#brainGradient)" stroke-width="4"/>
+              <path d="M104 35 C125 20 149 35 146 57 C166 61 168 88 153 99 C168 118 152 141 134 139 C128 160 109 166 102 151 Z"
+                fill="none" stroke="url(#brainGradient)" stroke-width="4"/>
+              <path d="M100 37 V153 M63 61 Q82 65 78 87 M54 103 Q78 97 82 119 M137 61 Q118 65 122 87 M146 103 Q122 97 118 119"
+                fill="none" stroke="#00dfff" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="100" cy="96" r="5" fill="#ffffff"/>
+            </svg>
+          </div>
+
+          <canvas id="brainCanvas" width="300" height="300"></canvas>
+        </div>
+        <div class="brain-caption">
+          <div class="state-label" id="stateLabel">Système prêt — Parlez ou écrivez</div>
+          <div class="system-caption">RÉSEAU NEURONAL VORAX • ACTIF</div>
+        </div>
+      </section>
+
+      <section class="chat-section">
+        <div class="section-heading">
+          <span>TERMINAL DE COMMUNICATION</span>
+          <span class="online-indicator">● LOCAL</span>
+        </div>
+
+        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+        <div class="quick-prompts" id="quickPrompts">
+          <button class="chip" type="button" data-prompt="Bonjour VORAX">Bonjour</button>
+          <button class="chip" type="button" data-prompt="Qui es-tu et que sais-tu faire ?">Tes capacités</button>
+          <button class="chip" type="button" data-prompt="Fais-moi un diagnostic système">Diagnostic</button>
+          <button class="chip" type="button" data-prompt="Calcule 125 * 8">Calcul</button>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+          <input
+            id="userInput"
+            type="text"
+            placeholder="Écrivez votre message à VORAX..."
+            autocomplete="off"
+            aria-label="Votre message"
+          >
+          <button id="micBtn" class="mic-btn" type="button" aria-label="Parler">🎙</button>
+          <button id="sendBtn" class="send-btn" type="submit">Envoyer</button>
+        </form>
+
+        <div class="chat-footer">
+          <span>VORAX • ASSISTANT FRANCOPHONE</span>
+          <button id="muteBtn" class="mute-btn" type="button">🔊 Voix activée</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      VORAX SYSTEMS <span>•</span> VERSION 1.0 <span>•</span> MODE LOCAL
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
+    <section class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">PARAMÈTRES VORAX</div>
+          <div class="modal-subtitle">Configuration du système</div>
+        </div>
+        <button id="closeSettingsBtn" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <label for="aiModeSelect">Moteur d'intelligence</label>
+        <select id="aiModeSelect">
+          <option value="demo">Démo locale — Gratuit</option>
+          <option value="server">Serveur IA — API externe</option>
+        </select>
+      </div>
+
+      <div id="providerGroup" class="setting-group hidden">
+        <label for="aiProviderSelect">Fournisseur IA</label>
+        <select id="aiProviderSelect">
+          <option value="openai">OpenAI — GPT</option>
+          <option value="anthropic">Anthropic — Claude</option>
+          <option value="gemini">Google — Gemini</option>
+        </select>
+      </div>
+
+      <div id="serverUrlGroup" class="setting-group hidden">
+        <label for="serverUrlInput">Adresse du serveur</label>
+        <input id="serverUrlInput" type="url" placeholder="https://votre-serveur.fr/api/chat">
+      </div>
+
+      <div class="setting-group">
+        <label for="voiceSelect">Voix française</label>
+        <select id="voiceSelect">
+          <option value="">Voix système par défaut</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label for="pitchSlider">Hauteur de voix : <span id="pitchValue">0.82</span></label>
+        <input id="pitchSlider" type="range" min="0.5" max="1.5" step="0.01" value="0.82">
+      </div>
+
+      <div class="setting-group">
+        <label for="rateSlider">Vitesse de parole : <span id="rateValue">0.98</span></label>
+        <input id="rateSlider" type="range" min="0.7" max="1.3" step="0.01" value="0.98">
+      </div>
+
+      <label class="checkbox-row">
+        <input id="autoSpeakCheckbox" type="checkbox" checked>
+        Répondre automatiquement à voix haute
+      </label>
+
+      <div class="modal-actions">
+        <button id="testVoiceBtn" class="secondary-btn" type="button">Tester la voix</button>
+        <button id="saveSettingsBtn" class="primary-btn" type="button">Enregistrer</button>
+      </div>
+
+      <p class="modal-note">
+        Le mode Démo fonctionne sans clé API. Le mode Serveur nécessite un serveur externe configuré.
+        La voix disponible dépend de votre appareil.
+      </p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="iosInstallModal">
+    <section class="modal">
+      <div class="modal-header">
+        <div class="modal-title">INSTALLER VORAX</div>
+        <button id="closeIosModalBtn" class="close-btn" type="button">✕</button>
+      </div>
+      <p>Pour installer VORAX sur votre appareil :</p>
+      <ol>
+        <li>Ouvrez le menu de partage du navigateur.</li>
+        <li>Sélectionnez « Sur l'écran d'accueil ».</li>
+        <li>Confirmez l'installation.</li>
+      </ol>
+    </section>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="./ai-service.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
