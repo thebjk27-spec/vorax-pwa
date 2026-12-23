@@ -1,0 +1,266 @@
+
+"use strict";
+
+/**
+ * VORAX — Service d'intelligence artificielle
+ * Mode DEMO gratuit, sans clé API.
+ * Compatible avec app.js.
+ */
+
+class VoraxAIService {
+  constructor() {
+    this.config = {
+      mode: "demo",
+      provider: "openai",
+      serverUrl: "",
+      model: "",
+      temperature: 0.7,
+      maxTokens: 700
+    };
+
+    this.memory = [];
+    this.maxMemory = 12;
+    this.busy = false;
+  }
+
+  updateConfig(settings = {}) {
+    const allowed = [
+      "mode",
+      "provider",
+      "serverUrl",
+      "model",
+      "temperature",
+      "maxTokens"
+    ];
+
+    for (const key of allowed) {
+      if (settings[key] !== undefined) {
+        this.config[key] = settings[key];
+      }
+    }
+
+    this.config.mode = this.config.mode === "server" ? "server" : "demo";
+    this.config.provider = ["openai", "anthropic", "gemini"].includes(
+      this.config.provider
+    ) ? this.config.provider : "openai";
+
+    this.config.serverUrl = String(this.config.serverUrl || "").trim();
+  }
+
+  async sendMessage(message) {
+    const text = String(message || "").trim();
+
+    if (!text) {
+      return "Je t'écoute. Formule ta demande.";
+    }
+
+    if (this.busy) {
+      return "Une seconde. Je traite déjà ta demande.";
+    }
+
+    this.busy = true;
+
+    try {
+      this.remember("user", text);
+
+      let answer;
+
+      if (this.config.mode === "server") {
+        answer = await this.askServer(text);
+      } else {
+        answer = this.generateDemoResponse(text);
+      }
+
+      this.remember("assistant", answer);
+      return answer;
+    } catch (error) {
+      console.error("VORAX:", error);
+
+      return "Une erreur est survenue pendant le traitement. Vérifie ta connexion et les paramètres du serveur.";
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  remember(role, content) {
+    this.memory.push({
+      role,
+      content: String(content),
+      time: Date.now()
+    });
+
+    if (this.memory.length > this.maxMemory * 2) {
+      this.memory = this.memory.slice(-this.maxMemory * 2);
+    }
+  }
+
+  clearMemory() {
+    this.memory = [];
+  }
+
+  getMemory() {
+    return [...this.memory];
+  }
+
+  generateDemoResponse(message) {
+    const text = message.toLowerCase().trim();
+
+    if (/^(bonjour|salut|hello|bonsoir|coucou)\b/.test(text)) {
+      return "Bonjour. VORAX est opérationnel. Que puis-je faire pour toi ?";
+    }
+
+    if (/\b(qui es-tu|présente-toi|ton nom)\b/.test(text)) {
+      return "Je suis VORAX, ton assistant numérique personnel. Mon système fonctionne actuellement en mode démonstration locale.";
+    }
+
+    if (/\b(heure|quelle heure)\b/.test(text)) {
+      return "Il est " + new Date().toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      }) + ".";
+    }
+
+    if (/\b(date|quel jour|on est quel jour)\b/.test(text)) {
+      return "Nous sommes le " + new Date().toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }) + ".";
+    }
+
+    if (/\b(calcul|combien font|combien fait)\b/.test(text)) {
+      const result = this.calculate(text);
+
+      if (result !== null) {
+        return "Résultat : " + result;
+      }
+
+      return "Je n'ai pas réussi à identifier ce calcul. Essaie par exemple : « Combien font 25 × 4 ? »";
+    }
+
+    if (/\b(merci)\b/.test(text)) {
+      return "Avec plaisir. Je reste à ta disposition.";
+    }
+
+    if (/\b(aide|que peux-tu faire|tes fonctions)\b/.test(text)) {
+      return [
+        "Voici ce que je peux faire en mode démonstration :",
+        "",
+        "• Répondre aux salutations.",
+        "• Donner la date et l'heure.",
+        "• Effectuer des calculs simples.",
+        "• Répondre à quelques commandes.",
+        "",
+        "Pour des réponses avancées, il faudra connecter un véritable modèle IA."
+      ].join("\n");
+    }
+
+    if (/\b(qui suis-je|mon identité)\b/.test(text)) {
+      return "Je ne connais pas encore suffisamment d'informations à ton sujet pour répondre à cette question.";
+    }
+
+    if (/\b(blague|fais-moi rire|raconte une blague)\b/.test(text)) {
+      return "Pourquoi les informaticiens confondent-ils Halloween et Noël ? Parce que OCT 31 = DEC 25.";
+    }
+
+    if (/\b(météo|temps qu'il fait)\b/.test(text)) {
+      return "Je n'ai pas encore accès aux données météorologiques en direct. Une connexion à un service météo sera nécessaire.";
+    }
+
+    if (/\b(internet|recherche|cherche sur le web)\b/.test(text)) {
+      return "La recherche Internet n'est pas encore activée dans cette version.";
+    }
+
+    return "Demande reçue. Mon mode démonstration est limité : je peux gérer quelques commandes simples, mais je ne dispose pas encore d'un véritable modèle d'intelligence artificielle. Connecte un serveur IA pour activer des réponses avancées.";
+  }
+
+  calculate(message) {
+    let expression = message
+      .replace(/,/g, ".")
+      .replace(/×/g, "*")
+      .replace(/÷/g, "/")
+      .replace(/\b(multiplier par|multiplié par)\b/g, "*")
+      .replace(/\b(plus)\b/g, "+")
+      .replace(/\b(moins)\b/g, "-")
+      .replace(/\b(divisé par|diviser par)\b/g, "/")
+      .replace(/\b(fois)\b/g, "*")
+      .replace(/[^\d+\-*/().%\s]/g, "")
+      .trim();
+
+    if (!expression || expression.length > 100) {
+      return null;
+    }
+
+    if (!/^[\d+\-*/().%\s]+$/.test(expression)) {
+      return null;
+    }
+
+    if (!/\d/.test(expression) || !/[+\-*/%]/.test(expression)) {
+      return null;
+    }
+
+    try {
+      const result = Function(
+        '"use strict"; return (' + expression + ");"
+      )();
+
+      if (typeof result !== "number" || !Number.isFinite(result)) {
+        return null;
+      }
+
+      return Number.isInteger(result)
+        ? result
+        : Number(result.toFixed(8));
+    } catch {
+      return null;
+    }
+  }
+
+  async askServer(message) {
+    const url = this.config.serverUrl;
+
+    if (!url) {
+      throw new Error("Adresse du serveur manquante.");
+    }
+
+    let response;
+
+    try {
+      response = await fetch(url.replace(/\/$/, "") + "/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message,
+          provider: this.config.provider,
+          model: this.config.model,
+          temperature: this.config.temperature,
+          maxTokens: this.config.maxTokens,
+          history: this.memory.slice(-10)
+        })
+      });
+    } catch {
+      throw new Error("Serveur inaccessible.");
+    }
+
+    if (!response.ok) {
+      throw new Error("Erreur serveur : " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (typeof data.reply === "string" && data.reply.trim()) {
+      return data.reply.trim();
+    }
+
+    if (typeof data.response === "string" && data.response.trim()) {
+      return data.response.trim();
+    }
+
+    throw new Error("Réponse du serveur invalide.");
+  }
+}
+
+window.VoraxAIService = VoraxAIService;
